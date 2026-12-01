@@ -262,6 +262,15 @@ def main():
     before = json.dumps(state, sort_keys=True)
     accounts = state.setdefault("accounts", {})
 
+    # who is this bot, and is it on the server? (clear message instead of a bare 404)
+    me = dc.call("GET", "/users/@me")
+    guilds = dc.call("GET", "/users/@me/guilds") or []
+    print(f"bot: {me.get('username')} (id {me.get('id')}); on servers: "
+          + ", ".join(f"{g.get('name')} [{g.get('id')}]" for g in guilds) or "none")
+    if not any(str(g.get("id")) == str(guild) for g in guilds):
+        sys.exit(f"the bot {me.get('username')} (app id {me.get('id')}) is NOT on server {guild}: invite it "
+                 f"with https://discord.com/oauth2/authorize?client_id={me.get('id')}&scope=bot&permissions=0")
+
     # 1) role holders
     role_names, after = {}, "0"
     while True:
