@@ -237,15 +237,20 @@ class Discord:
                 if e.code == 429:
                     time.sleep(float(e.headers.get("Retry-After", "1")) + 0.3)
                     continue
-                raise RuntimeError(f"{method} {path}: HTTP {e.code} {e.read().decode(errors='replace')[:300]}")
+                hint = {401: " -> BOT_TOKEN is not a valid bot token (Developer Portal -> Bot -> Reset Token)",
+                        403: " -> the bot lacks access: check intents / channel permissions"}.get(e.code, "")
+                raise RuntimeError(f"{method} {path}: HTTP {e.code} {e.read().decode(errors='replace')[:300]}{hint}")
         raise RuntimeError(f"{method} {path}: rate limited")
 
 
 def main():
     need = lambda k: os.environ.get(k) or sys.exit(f"missing setting {k}")
     salt = need("ACCESS_SALT").encode()
-    sign_key = need("SIGN_KEY")
-    dc = Discord(need("BOT_TOKEN"))
+    sign_key = need("SIGN_KEY").strip().replace("\\n", "\n")
+    token = need("BOT_TOKEN").strip().strip('"').strip()
+    if token.lower().startswith("bot "):
+        token = token[4:].strip()
+    dc = Discord(token)
     guild, role, logch, webhook_id = need("GUILD_ID"), need("ROLE_ID"), need("LOG_CHANNEL_ID"), need("WEBHOOK_ID")
     idle_ms = int(float(os.environ.get("SWITCH_IDLE_DAYS", "7")) * DAY_MS)
 
