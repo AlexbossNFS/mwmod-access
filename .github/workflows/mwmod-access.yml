@@ -1,0 +1,38 @@
+name: mwmod-access
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # every 10 min (GitHub can delay scheduled runs a bit)
+  workflow_dispatch: {}        # "Run workflow" button in the Actions tab
+permissions:
+  contents: write
+concurrency:
+  group: mwmod-access
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - run: pip install --quiet cryptography
+      - name: Update access list, device rule, stats
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          ACCESS_SALT: ${{ secrets.ACCESS_SALT }}
+          SIGN_KEY: ${{ secrets.SIGN_KEY }}
+          GUILD_ID: "1565893813405229247"
+          ROLE_ID: "1577011213840293999"
+          LOG_CHANNEL_ID: "1577012923585396786"
+          WEBHOOK_ID: "1577013444618490048"
+          SWITCH_IDLE_DAYS: "7"
+        run: python build_access.py
+      - name: Commit changes
+        run: |
+          git config user.name "mwmod-access-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add allow.json state.enc
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "access update"
+          git push

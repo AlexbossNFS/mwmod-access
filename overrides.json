@@ -1,0 +1,6 @@
+{
+  "_help": "Owner controls. Hashes are shown in the stats message and the log lines. Edit, commit, wait for the next run.",
+  "allow_devices": [],
+  "block_accounts": [],
+  "reset_accounts": []
+}
