@@ -272,11 +272,12 @@ def main():
                  f"with https://discord.com/oauth2/authorize?client_id={me.get('id')}&scope=bot&permissions=0")
 
     # 1) role holders
-    role_names, after = {}, "0"
+    role_names, after, fetched = {}, "0", 0
     while True:
         page = dc.call("GET", f"/guilds/{guild}/members?limit=1000&after={after}")
         if not page:
             break
+        fetched += len(page)
         for mem in page:
             if role in mem.get("roles", []):
                 u = mem["user"]
@@ -284,6 +285,16 @@ def main():
         if len(page) < 1000:
             break
         after = page[-1]["user"]["id"]
+
+    roles = dc.call("GET", f"/guilds/{guild}/roles") or []
+    rname = next((r.get("name") for r in roles if str(r.get("id")) == str(role)), None)
+    print(f"members read: {fetched} | access role {role}: "
+          f"{repr(rname) if rname else 'NOT FOUND on the server'} | holders: {len(role_names)}")
+    recent = dc.call("GET", f"/channels/{logch}/messages?limit=30") or []
+    hooked = [m for m in recent if str(m.get("webhook_id")) == str(webhook_id)]
+    print(f"log channel, last 30 msgs: from the mod webhook {len(hooked)}, with readable text "
+          f"{sum(1 for m in hooked if m.get('content'))}"
+          + ("  -> turn ON Message Content Intent for the bot" if hooked and not any(m.get('content') for m in hooked) else ""))
 
     # 2) owner overrides
     try:
